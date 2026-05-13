@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1a2e">
+<title>青年音变声器</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100dvh;
+    overflow: hidden;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .container {
+    text-align: center;
+    padding: 20px;
+    width: 100%;
+    max-width: 400px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 30px;
+  }
+
+  /* preset badge */
+  .preset-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #16213e;
+    border: 1px solid #0f3460;
+    border-radius: 20px;
+    padding: 8px 20px;
+    font-size: 15px;
+    color: #e94560;
+    margin-bottom: 24px;
+  }
+  .preset-badge .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #e94560;
+    animation: pulse 1.5s ease infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(1.5); }
+  }
+
+  /* big button */
+  .btn-main {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 3px solid #e94560;
+    background: radial-gradient(circle at 30% 30%, #1a1a3e, #0d0d1a);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 auto 20px;
+    transition: all 0.3s;
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-main:active {
+    transform: scale(0.95);
+  }
+  .btn-main.active {
+    border-color: #00ff88;
+    box-shadow: 0 0 40px rgba(0,255,136,0.3);
+    animation: glow 2s ease infinite;
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(0,255,136,0.2); }
+    50% { box-shadow: 0 0 50px rgba(0,255,136,0.5); }
+  }
+  .btn-main .icon {
+    font-size: 36px;
+  }
+  .btn-main .label {
+    font-size: 13px;
+    opacity: 0.8;
+  }
+
+  /* volume meter */
+  .meter {
+    width: 100%;
+    height: 4px;
+    background: #333;
+    border-radius: 2px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00ff88, #e94560);
+    width: 0%;
+    transition: width 0.08s;
+    border-radius: 2px;
+  }
+
+  /* pitch info */
+  .pitch-info {
+    font-size: 13px;
+    color: #aaa;
+  }
+  .pitch-info span {
+    color: #e94560;
+    font-weight: 600;
+  }
+
+  /* warning */
+  .warning {
+    background: #2a1a1e;
+    border: 1px solid #4a2028;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-top: 20px;
+    font-size: 13px;
+    color: #f0a0a0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+  }
+  .warning .warn-icon { font-size: 20px; flex-shrink: 0; }
+
+  /* install bar */
+  .install-bar {
+    display: none;
+    background: #0f3460;
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin-top: 16px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .install-bar.show { display: block; }
+
+  /* error */
+  .error-msg {
+    color: #ff6b6b;
+    font-size: 13px;
+    margin-top: 10px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎙️ 青年音变声器</h1>
+  <p class="subtitle">实时语音变声 · 佩戴耳机使用</p>
+
+  <div class="preset-badge">
+    <span class="dot"></span> 青年音 · +3 半音
+  </div>
+
+  <button class="btn-main" id="toggleBtn" title="点击开始">
+    <span class="icon">🎤</span>
+    <span class="label" id="btnLabel">点击开始</span>
+  </button>
+
+  <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+  <p class="pitch-info">当前音调偏移：<span id="pitchDisplay">+3</span> 半音</p>
+
+  <div class="install-bar" id="installBar">📲 添加到主屏幕</div>
+
+  <div class="warning">
+    <span class="warn-icon">⚠️</span>
+    请佩戴耳机使用，外放会产生啸叫
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+</div>
+
+<script>
+(function() {
+  const toggleBtn = document.getElementById('toggleBtn');
+  const btnLabel = document.getElementById('btnLabel');
+  const meterFill = document.getElementById('meterFill');
+  const pitchDisplay = document.getElementById('pitchDisplay');
+  const errorMsg = document.getElementById('errorMsg');
+  const installBar = document.getElementById('installBar');
+
+  let audioCtx = null;
+  let workletNode = null;
+  let stream = null;
+  let isRunning = false;
+  let meterInterval = null;
+
+  // ── Pitch ratio: 2^(semitones/12) ──
+  const SEMITONES = 3;
+  const PITCH_RATIO = Math.pow(2, SEMITONES / 12);
+  pitchDisplay.textContent = '+' + SEMITONES;
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add('show');
+    setTimeout(function() { errorMsg.classList.remove('show'); }, 4000);
+  }
+
+  // ── AudioWorklet: OLA pitch shifter with adaptive buffer ──
+  const workletCode = `
+class PitchShifter extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    // Grain parameters
+    this.grainSize = 1024;
+    this.hopIn = 256;          // 75% overlap (256/1024)
+    this.ringSize = 16384;     // ~370ms at 44.1kHz
+    this.ringMask = 16383;     // power-of-2 fast modulo
+    this.ring = new Float32Array(this.ringSize);
+    this.writePos = 0;         // total input samples written
+    this.targetRatio = 1.189;  // +3 semitones default
+    this.effectiveRatio = this.targetRatio;
+    this.totalOut = 0;         // total output samples produced
+    this.initialDelay = 4096;  // ~93ms pre-buffer
+
+    // Hann window
+    this.window = new Float32Array(this.grainSize);
+    for (let i = 0; i < this.grainSize; i++) {
+      this.window[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (this.grainSize - 1)));
+    }
+
+    this.port.onmessage = (e) => {
+      if (e.data.pitchRatio !== undefined) {
+        this.targetRatio = e.data.pitchRatio;
+      }
+    };
+  }
+
+  process(inputs, outputs) {
+    const input = inputs[0];
+    const output = outputs[0];
+    if (!input || !input[0] || !output || !output[0]) return true;
+
+    const inCh = input[0];
+    const outCh = output[0];
+    const N = outCh.length;
+
+    // Write input to ring buffer
+    for (let i = 0; i < N; i++) {
+      this.ring[this.writePos & this.ringMask] = inCh[i];
+      this.writePos++;
+    }
+
+    // Adaptive buffer management: prevent reader from overtaking writer
+    // For pitch up (ratio>1), reader consumes faster than writer produces,
+    // so reader catches up over time. Adjust ratio to keep buffer healthy.
+    const bufLevel = this.writePos - (this.totalOut * this.effectiveRatio);
+    const targetBuf = this.initialDelay;
+    const correction = (targetBuf - bufLevel) / targetBuf * 0.05;
+    this.effectiveRatio = this.targetRatio * (1 + correction);
+    // Clamp to ±1 octave
+    this.effectiveRatio = Math.max(0.5, Math.min(2.0, this.effectiveRatio));
+
+    const hopOut = this.hopIn / this.effectiveRatio;
+    const blockStart = this.totalOut;
+
+    // Which grains affect this output block
+    const firstGrain = Math.max(0, Math.floor((blockStart - this.grainSize) / hopOut));
+    const lastGrain  = Math.ceil((blockStart + N) / hopOut);
+
+    // Clear output
+    outCh.fill(0);
+
+    for (let g = firstGrain; g < lastGrain; g++) {
+      const outStart = Math.round(g * hopOut) - blockStart;
+      const inBase  = (g * this.hopIn) & this.ringMask;
+
+      for (let j = 0; j < this.grainSize; j++) {
+        const o = outStart + j;
+        if (o >= 0 && o < N) {
+          outCh[o] += this.ring[(inBase + j) & this.ringMask] * this.window[j];
+        }
+      }
+    }
+
+    this.totalOut += N;
+    return true;
+  }
+}
+
+registerProcessor('pitch-shifter', PitchShifter);
+`;
+
+  async function start() {
+    try {
+      errorMsg.classList.remove('show');
+
+      // Request mic
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        }
+      });
+
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+
+      // Load worklet from blob
+      const blob = new Blob([workletCode], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      await audioCtx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+
+      const source = audioCtx.createMediaStreamSource(stream);
+      workletNode = new AudioWorkletNode(audioCtx, 'pitch-shifter');
+      workletNode.port.postMessage({ pitchRatio: PITCH_RATIO });
+
+      // Analyser for meter
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      const meterData = new Uint8Array(analyser.frequencyBinCount);
+
+      source.connect(workletNode);
+      workletNode.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      // Volume meter loop
+      meterInterval = setInterval(function() {
+        analyser.getByteFrequencyData(meterData);
+        let sum = 0;
+        for (let i = 0; i < meterData.length; i++) sum += meterData[i];
+        const avg = sum / meterData.length;
+        const pct = Math.min(100, avg / 128 * 100);
+        meterFill.style.width = pct + '%';
+      }, 50);
+
+      isRunning = true;
+      toggleBtn.classList.add('active');
+      btnLabel.textContent = '变声中';
+      toggleBtn.querySelector('.icon').textContent = '🔴';
+
+    } catch (err) {
+      if (err.name === 'NotAllowedError') {
+        showError('麦克风权限被拒绝，请在浏览器设置中允许麦克风访问');
+      } else if (err.name === 'NotFoundError') {
+        showError('未检测到麦克风设备');
+      } else {
+        showError('启动失败: ' + err.message);
+      }
+      console.error(err);
+    }
+  }
+
+  function stop() {
+    if (meterInterval) { clearInterval(meterInterval); meterInterval = null; }
+    if (workletNode) {
+      try { workletNode.disconnect(); } catch(e) {}
+      workletNode = null;
+    }
+    if (stream) {
+      stream.getTracks().forEach(function(t) { t.stop(); });
+      stream = null;
+    }
+    if (audioCtx) {
+      audioCtx.close();
+      audioCtx = null;
+    }
+    isRunning = false;
+    toggleBtn.classList.remove('active');
+    btnLabel.textContent = '点击开始';
+    toggleBtn.querySelector('.icon').textContent = '🎤';
+    meterFill.style.width = '0%';
+  }
+
+  toggleBtn.addEventListener('click', function() {
+    if (isRunning) {
+      stop();
+    } else {
+      start();
+    }
+  });
+
+  // ── PWA install prompt ──
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBar.classList.add('show');
+  });
+  installBar.addEventListener('click', function() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(result) {
+      installBar.classList.remove('show');
+      deferredPrompt = null;
+    });
+  });
+
+  // ── Register service worker ──
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function() {});
+  }
+})();
+</script>
+</body>
+</html>

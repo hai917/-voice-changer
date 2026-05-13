@@ -1,0 +1,16 @@
+{
+  "name": "青年音变声器",
+  "short_name": "变声器",
+  "description": "实时语音变声 - 青年音效果",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a1a2e",
+  "theme_color": "#1a1a2e",
+  "icons": [{
+    "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%231a1a2e' width='192' height='192' rx='32'/><text x='96' y='110' text-anchor='middle' font-size='80'>🎙️</text></svg>",
+    "sizes": "192x192",
+    "type": "image/svg+xml",
+    "purpose": "any maskable"
+  }]
+}
